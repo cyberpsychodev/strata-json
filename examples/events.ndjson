@@ -1,0 +1,3 @@
+{"id":1,"model":"alpha","latency_ms":132,"score":0.98}
+{"id":2,"model":"beta","latency_ms":"timeout","score":null}
+{"id":3,"model":"alpha","latency_ms":91}
