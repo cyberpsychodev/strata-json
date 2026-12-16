@@ -1,56 +1,74 @@
 # Strata
-**Profile JSON and NDJSON locally with Rust.** Find missing keys, explicit nulls and mixed types in API responses, model outputs and event logs. Use the browser dashboard or pipe a report into your own tools.
 
-![Strata dashboard showing field coverage for 1,200 inference events](docs/overview.png)
+**A native Rust desktop app and CLI for inspecting JSON and NDJSON.** Check an API response or a batch of model outputs for missing keys, explicit nulls and unexpected types. All processing stays on your machine.
 
-## Run
+[![Rust](https://github.com/cyberpsychodev/strata-json/actions/workflows/check.yml/badge.svg)](https://github.com/cyberpsychodev/strata-json/actions/workflows/check.yml)
+[![Release](https://img.shields.io/github/v/release/cyberpsychodev/strata-json)](https://github.com/cyberpsychodev/strata-json/releases/latest)
+[![MIT](https://img.shields.io/badge/license-MIT-68f0c2)](LICENSE)
 
-Install [stable Rust](https://rustup.rs/), then run these commands.
+**[Download for Windows x64](https://github.com/cyberpsychodev/strata-json/releases/latest/download/strata-windows-x64.zip)** · [Releases](https://github.com/cyberpsychodev/strata-json/releases) · [Türkçe](README.tr.md)
 
-```sh
-git clone https://github.com/cyberpsychodev/strata-json.git
-cd strata-json
-cargo run --locked
-```
+![Strata native desktop showing eight fields from 1,200 synthetic inference records](docs/overview.png)
 
-Open [127.0.0.1:7341](http://127.0.0.1:7341). The dashboard starts with synthetic inference events. Select **Mixed** to see why averaging `latency_ms` could fail. Drop [events.ndjson](examples/events.ndjson) onto the page to try a smaller example. **Export report** saves all field statistics, even with a filter applied.
+## Try it in a minute
 
-The HTML, CSS and JavaScript ship inside the binary. The browser sends records only to the local Rust process. No external APIs, analytics or database.
+1. Extract the Windows ZIP and double-click **strata.exe**. The desktop app uses egui and OpenGL. No Rust installation, browser or local server is required.
+2. Select **Mixed**. The example contains numbers and strings in `latency_ms`. Averaging this field without checking the types would fail.
+3. Choose **Open file**, drop [events.ndjson](examples/events.ndjson) onto the window or paste JSON. Click **Filled** to sort by coverage.
+4. **Export report** saves the complete field summary as JSON. Filters affect the view only.
 
-## Command line
+<details>
+<summary>What should the three-record sample show?</summary>
 
-```sh
-cargo run --quiet --locked -- examples/events.ndjson > report.json
-```
+![Example input loaded in Strata](docs/sample.png)
 
-Passing a path prints a JSON report and exits. Invalid data returns a nonzero exit code. The sample has three records. Its `score` field illustrates the difference between a null value and an absent key.
+The first record has a score, the second explicitly sets it to null and the third omits the key. These three states appear separately.
 
 ```json
 {"name":"score","types":["number"],"filled":1,"nulls":1,"missing":1}
 ```
 
-<img src="docs/mobile.png" width="270" align="right" alt="Incomplete fields on a narrow screen">
+</details>
 
-## Reading the results
+## Command line
 
-- **Filled** counts present, non-null values. Zero, false and empty strings count as filled.
-- **Mixed** flags more than one non-null type. Integers and decimals both count as numbers.
-- **Incomplete** includes any field with a missing key or null.
-- **Overall coverage** divides filled cells by records × distinct fields.
+Run these commands from the extracted folder in PowerShell.
 
-Reports contain field names and aggregate counts. Review field names before sharing.
+```powershell
+.\strata-json.exe events.ndjson
+Get-Content -Raw events.ndjson | .\strata-json.exe -
+.\strata-json.exe --help
+```
 
-## Scope
+The CLI writes JSON to stdout and errors to stderr. Invalid input returns a nonzero exit code. The Linux container reads stdin by default.
 
-Accepts a single object, an array of objects or one object per nonblank line. UTF-8, up to 5 MiB and 2,000 distinct top-level fields. Nested arrays and objects are classified without expanding them. Input is parsed in memory. Run the dashboard on a trusted local machine.
+```sh
+docker run --rm -i ghcr.io/cyberpsychodev/strata-json:v0.2.0 < examples/events.ndjson
+```
+
+## Build from source
+
+Install stable [Rust](https://rustup.rs/) and the platform build tools. On Windows, use the MSVC toolchain with C++ Build Tools.
+
+```sh
+git clone https://github.com/cyberpsychodev/strata-json.git
+cd strata-json
+cargo run --locked
+cargo run --locked --no-default-features --bin strata-json -- examples/events.ndjson
+```
+
+## How coverage works
+
+The profiler counts every present, non-null value, including zero, false and empty strings. Coverage is the number of filled cells divided by the number of records times the number of distinct fields. A mixed field contains at least two non-null types. Integers and decimals count as numbers.
+
+Input can be a single object, an array of objects or one object per nonblank line. The limits are 5 MiB of UTF-8 and 2,000 distinct top-level fields. Nested objects and arrays are classified without expanding them. Reports include field names, so review them before sharing.
 
 ## Development
 
 ```sh
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
 [MIT license](LICENSE)
-
